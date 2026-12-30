@@ -14,19 +14,19 @@ On macOS/Linux::
 What it sets:
   * ``ivr_welcome``    : the greeting played before the digital menu
   * ``ivr_digit_text`` : menu prompts for 0 / 1 / 2
-  * ``ivr_digit_hook`` : 0 -> hold 右Alt (start Vibe Coding)
+  * ``ivr_digit_hook`` : 0 -> 右Alt+空格 组合键 (start Vibe Coding)
                          1 -> weather hook (query Ningbo + replay menu)
                          2 -> none (announced as the menu prompt only)
                          * / # -> cancel the recording (release + ESC)
   * ``ivr_exit_digit`` : "0" — pressing 0 exits the one-way menu and bridges the
                          call two-way, so the Vibe Coding session can hear you.
-  * ``off_hook_cmd``    : ""  (do NOT hold 右Alt on off-hook)
-  * ``on_hook_cmd``     : release 右Alt + Enter (stop Vibe Coding + confirm).
+  * ``off_hook_cmd``    : ""  (do NOT trigger anything on off-hook)
+  * ``on_hook_cmd``     : 敲空格 (stop Vibe Coding).
                          Fires on every hang-up; ``{last_digit}`` is passed to the
                          script so it can skip the stop keys unless the Vibe
                          Coding session (key 0) actually started.
 
-Note: ``phone_hold_win.py`` is Windows-only (右Alt hold). On macOS use
+Note: ``phone_hold_win.py`` is Windows-only (右Alt+空格 tap). On macOS use
 ``phone_ctrl_keys.py`` (Cmd+D) — see ``examples/README.md``.
 
 ``{call_id}`` / ``{last_digit}`` are literal placeholders TeleFlow substitutes
@@ -61,9 +61,9 @@ CALL_ID = "{call_id}"
 CALL_ID_ARG = ' --call-id "' + CALL_ID + '"'
 
 ivr_welcome = "您好，欢迎拨打甜甜热线！"
-off_hook_cmd = ""  # off-hook must NOT hold 右Alt; the "hold" hook on key 0 does.
+off_hook_cmd = ""  # off-hook must NOT trigger anything; the "hold" hook on key 0 does.
 # Plain hangup command. It fires on every hang-up; the script receives the last
-# pressed digit via {last_digit} and only releases 右Alt + Enter when it is
+# pressed digit via {last_digit} and only taps 空格 when it is
 # "0", i.e. the Vibe Coding session (the bridge/exit key, key 0) actually started.
 on_hook_cmd = (
     q(VENV_PY)
