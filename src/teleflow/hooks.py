@@ -15,11 +15,17 @@ the app stay unit-testable with a fake — no subprocess is spawned in tests.
 from __future__ import annotations
 
 import subprocess
+import sys
 import threading
 from typing import Callable, Protocol
 
 from teleflow.config import ConfigStore
 from teleflow.sip import EVENT_CALL_CONNECTED, EVENT_CALL_ENDED, EVENT_IVR_DIGIT, SipCoreService
+
+# Same rationale as tts.py: windowed GUI apps must suppress the console
+# window Windows otherwise creates for each child process (shell=True spawns
+# a visible cmd.exe). POSIX rejects non-zero creationflags.
+_NO_WINDOW_FLAGS = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
 
 class HookRunner(Protocol):
@@ -59,6 +65,7 @@ class SubprocessHookRunner:
                 command,
                 shell=True,
                 capture_output=True,
+                creationflags=_NO_WINDOW_FLAGS,
                 text=True,
                 # Output is discarded, but a hook command may print bytes that
                 # are invalid in UTF-8 (e.g. a tool emitting the system code

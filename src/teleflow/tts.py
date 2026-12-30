@@ -28,6 +28,11 @@ from typing import Callable, Protocol, runtime_checkable
 
 from teleflow.config import DEFAULT_CONFIG_PATH
 
+# A console-less GUI process makes Windows spawn a new console for every child
+# (ffmpeg flashed a black box per transcode); CREATE_NO_WINDOW suppresses it.
+# POSIX rejects non-zero creationflags, so it must stay 0 there.
+_NO_WINDOW_FLAGS = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+
 DEFAULT_CACHE_DIR = DEFAULT_CONFIG_PATH.parent / "reports"
 
 # Transcode params mirror the user's battle-tested FreeSWITCH pipeline:
@@ -198,6 +203,7 @@ class EdgeTtsBackend:
             [bin_, "-y", "-i", str(mp3_path), *TRANSCODE_ARGS, str(wav_path)],
             capture_output=True,
             timeout=120,
+            creationflags=_NO_WINDOW_FLAGS,
         )
         if result.returncode != 0 or not wav_path.exists():
             err = result.stderr.decode(errors="replace")[:200]
