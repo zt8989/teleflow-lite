@@ -70,6 +70,19 @@ VK_RETURN = 0x0D   # Enter
 KEYEVENTF_KEYUP = 0x0002
 
 HOLD_MARK = Path(tempfile.gettempdir()) / "teleflow_hold.lock"
+HOLD_LOG = Path(tempfile.gettempdir()) / "teleflow_hold.log"
+
+
+def _log(msg: str) -> None:
+    """Print and append to a durable log: TeleFlow's hook runner captures
+    and discards child stdout, so the file is the only surviving evidence."""
+    line = f"[{time.strftime('%H:%M:%S')}] {msg}"
+    print(line, flush=True)
+    try:
+        with HOLD_LOG.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
 
 # 挂机按 Enter 前自动追加的括号说明（语音转写免责提示，用自己的话表达）
 DISCLAIMER_TEXT = "（说明：以上内容由语音自动转写生成，可能出现同音或近音词的识别偏差，请结合上下文酌情参考）"
@@ -109,7 +122,7 @@ def _type_text(text: str) -> bool:
 def _type_disclaimer() -> None:
     ok = _type_text(DISCLAIMER_TEXT)
     if ok:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> 已追加括号说明: {DISCLAIMER_TEXT}", flush=True)
+        _log(f">>> 已追加括号说明: {DISCLAIMER_TEXT}")
         time.sleep(0.2)
     else:
         print(f"[{time.strftime('%H:%M:%S')}] [WARN] 追加括号说明失败", file=sys.stderr)
@@ -118,14 +131,16 @@ def _type_disclaimer() -> None:
 def _hold() -> None:
     """按下并保持右Alt（DOWN）。"""
     if HOLD_MARK.exists():
-        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已处于保持状态，跳过重复 hold", flush=True)
+        _log(f">>> 右Alt 已处于保持状态，跳过重复 hold")
         return
     user32.keybd_event(VK_RMENU, 0, 0, 0)
+    time.sleep(0.05)
+    pressed = bool(user32.GetAsyncKeyState(VK_RMENU) & 0x8000)
     try:
         HOLD_MARK.write_text(str(time.time()), encoding="utf-8")
     except Exception:
         pass
-    print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已按下并保持 (hold)", flush=True)
+    _log(f">>> 右Alt 已按下并保持 (hold, GetAsyncKeyState pressed={pressed})")
 
 
 def _release(enter_delay: float = 1.0) -> None:
@@ -136,23 +151,25 @@ def _release(enter_delay: float = 1.0) -> None:
     """
     was_held = HOLD_MARK.exists()
     user32.keybd_event(VK_RMENU, 0, KEYEVENTF_KEYUP, 0)
+    time.sleep(0.05)
+    still = bool(user32.GetAsyncKeyState(VK_RMENU) & 0x8000)
     try:
         HOLD_MARK.unlink(missing_ok=True)
     except Exception:
         pass
     if was_held:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已释放 (release)", flush=True)
+        _log(f">>> 右Alt 已释放 (release, still_pressed={still})")
     else:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 释放（无先前 hold 记录，仍发送 UP 兜底）", flush=True)
+        _log(f">>> 右Alt 释放（无先前 hold 记录，仍发送 UP 兜底）")
     # 按 Enter 前先追加括号说明，再发 Enter
     if enter_delay <= 0:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> 跳过 Enter (enter_delay={enter_delay})", flush=True)
+        _log(f">>> 跳过 Enter (enter_delay={enter_delay})")
         return
     _type_disclaimer()
     time.sleep(enter_delay)
     user32.keybd_event(VK_RETURN, 0, 0, 0)
     user32.keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, 0)
-    print(f"[{time.strftime('%H:%M:%S')}] >>> Enter 已发送 (delay={enter_delay}s)", flush=True)
+    _log(f">>> Enter 已发送 (delay={enter_delay}s)")
 
 
 def _release_cancel() -> None:
@@ -164,14 +181,14 @@ def _release_cancel() -> None:
     except Exception:
         pass
     if was_held:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已释放 (cancel)", flush=True)
+        _log(f">>> 右Alt 已释放 (cancel)")
     else:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 释放（取消兜底）", flush=True)
+        _log(f">>> 右Alt 释放（取消兜底）")
     VK_ESCAPE = 0x1B
     time.sleep(0.15)
     user32.keybd_event(VK_ESCAPE, 0, 0, 0)
     user32.keybd_event(VK_ESCAPE, 0, KEYEVENTF_KEYUP, 0)
-    print(f"[{time.strftime('%H:%M:%S')}] >>> ESC 已发送（取消录音）", flush=True)
+    _log(f">>> ESC 已发送（取消录音）")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -200,13 +217,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     tag = f" call_id={args.call_id}" if args.call_id else ""
-    print(f"[{time.strftime('%H:%M:%S')}] 动作 {args.action}{tag}", flush=True)
+    _log(f"动作 {args.action}{tag}")
 
     if args.action == "hold":
         _hold()
     elif args.action == "cancel":
         # 星/井（* / #）录音中直接取消：释放按住的 右Alt 并 ESC
-        print(f"[{time.strftime('%H:%M:%S')}] 取消: 星/井直接 ESC", flush=True)
+        _log(f"取消: 星/井直接 ESC")
         _release_cancel()
     elif args.action == "release":
         # 星=*、景=井# 的取消：录音中按 */# 表示丢弃，直接 ESC，不发 Enter/免责说明
