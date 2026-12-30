@@ -277,7 +277,7 @@ wheels = [
 
 [[package]]
 name = "edge-tts"
-version = "7.2.8"
+version = "7.4.3"
 source = { registry = "https://mirrors.aliyun.com/pypi/simple/" }
 dependencies = [
     { name = "aiohttp" },
@@ -285,9 +285,9 @@ dependencies = [
     { name = "tabulate" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://mirrors.aliyun.com/pypi/packages/3f/60/afbf548b43c78355e03926c6b1fff7500303a2da4d84db9e1324119e21ae/edge_tts-7.2.8.tar.gz", hash = "sha256:fcf185a0d527a0d2d003f9d5841facc1d5e0e7b3b88d5df9c32990402c6b8cd0" }
+sdist = { url = "https://mirrors.aliyun.com/pypi/packages/19/39/3f9ba7e7adad0bf8020c1ca3c88b84cf543323e77cb5c578109bf5c04e40/edge_tts-7.4.3.tar.gz", hash = "sha256:38244dc8ef0acc5afdbe8486dd03b22024bfb63902dc56dfeb2af976109815fb" }
 wheels = [
-    { url = "https://mirrors.aliyun.com/pypi/packages/8c/2b/a8cb687b92a2690d2ad171f0c2fd1c8f18690363cca7618bab2bbe4cdf2b/edge_tts-7.2.8-py3-none-any.whl", hash = "sha256:361fe48ce7ef613adbe30f664e3765dd71029c6cb57427279eff8ad6df2eb211" },
+    { url = "https://mirrors.aliyun.com/pypi/packages/74/a5/e4e7f98fd81c969caaaddd5630fd527536f70801ab7d7d03dacd833f14df/edge_tts-7.4.3-py3-none-any.whl", hash = "sha256:b31a32a3b88234c4dd0330309d268300c48e8fe84333a4b4aa976e7402783e3f" },
 ]
 
 [[package]]
@@ -829,7 +829,7 @@ name = "pjsua2"
 version = "2.17"
 source = { registry = "dist" }
 wheels = [
-    { path = "pjsua2-2.17-cp314-cp314-macosx_11_0_arm64.whl" },
+    { path = "pjsua2-2.17-cp314-cp314-win_amd64.whl" },
 ]
 
 [[package]]
@@ -1150,7 +1150,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "edge-tts" },
+    { name = "edge-tts", specifier = ">=7.3" },
     { name = "pjsua2", marker = "(python_full_version == '3.14.*' and platform_machine == 'arm64' and sys_platform == 'darwin' and extra == 'pjsua2') or (python_full_version == '3.14.*' and platform_machine == 'AMD64' and sys_platform == 'win32' and extra == 'pjsua2')" },
     { name = "pyqt6" },
 ]

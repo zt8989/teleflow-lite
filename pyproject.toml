@@ -10,7 +10,9 @@ requires-python = ">=3.10"
 dependencies = [
     "PyQt6",
     # Phone-report TTS (feature teleflow-phone-report): synthesizes report speech.
-    "edge-tts",
+    # >=7.3 floor: Microsoft's endpoint rejects the old Sec-MS-GEC v1 token sent by
+    # <7.3 during the WSS handshake (403 Invalid response status, issue rany2/edge-tts#490).
+    "edge-tts>=7.3",
 ]
 
 # pjsua2 (the native SIP transport) is an OPTIONAL dependency, not a default one. It is a
