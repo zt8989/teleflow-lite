@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Windows-only: 按 0 时按住 Ctrl+Win，挂断时释放并回车（TeleFlow IVR 钩子专用）。
+"""Windows-only: 按 0 时按住右Alt，挂断时释放并回车（TeleFlow IVR 钩子专用）。
 
 与 ``phone_ctrl_keys.py`` 的 tap 模式（Ctrl+D）不同，本脚本实现“按住/释放”
 语义：
 
-  * ``hold``    — 由 ``ivr_digit_hook["0"]`` 触发，按下并保持 Ctrl+Win
+  * ``hold``    — 由 ``ivr_digit_hook["0"]`` 触发，按下并保持右Alt
                  （只发 DOWN，不抬起），直到挂断。
-  * ``release`` — 由 ``on_hook_cmd`` 触发，抬起 Ctrl+Win（只发 UP）→ 等
+  * ``release`` — 由 ``on_hook_cmd`` 触发，抬起右Alt（只发 UP）→ 等
                  ``--enter-delay`` 秒 → 按 Enter，默认为 1s，可通过
                  ``--enter-delay`` / ``--delay`` 自定义；仅当
                  ``last_digit == "0"`` 时执行，避免非 Vibe Coding 会话误释放。
@@ -65,7 +65,7 @@ import ctypes  # noqa: E402  — 仅 Windows 分支
 user32 = ctypes.windll.user32
 
 VK_CONTROL = 0x11  # Ctrl
-VK_LWIN = 0x5B     # Win (Left Windows)
+VK_RMENU = 0xA5    # Right Alt（右 Alt）
 VK_RETURN = 0x0D   # Enter
 KEYEVENTF_KEYUP = 0x0002
 
@@ -116,40 +116,34 @@ def _type_disclaimer() -> None:
 
 
 def _hold() -> None:
-    """按下并保持 Ctrl+Win（DOWN）。"""
+    """按下并保持右Alt（DOWN）。"""
     if HOLD_MARK.exists():
-        print(f"[{time.strftime('%H:%M:%S')}] >>> Ctrl+Win 已处于保持状态，跳过重复 hold", flush=True)
+        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已处于保持状态，跳过重复 hold", flush=True)
         return
-    # 先 Win 后 Ctrl，可减少单独 Win 触发开始菜单的概率
-    user32.keybd_event(VK_LWIN, 0, 0, 0)
-    time.sleep(0.03)
-    user32.keybd_event(VK_CONTROL, 0, 0, 0)
+    user32.keybd_event(VK_RMENU, 0, 0, 0)
     try:
         HOLD_MARK.write_text(str(time.time()), encoding="utf-8")
     except Exception:
         pass
-    print(f"[{time.strftime('%H:%M:%S')}] >>> Ctrl+Win 已按下并保持 (hold)", flush=True)
+    print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已按下并保持 (hold)", flush=True)
 
 
 def _release(enter_delay: float = 1.0) -> None:
-    """抬起 Ctrl+Win（UP），逆序释放，延迟后按 Enter。
+    """抬起右Alt（UP），逆序释放，延迟后按 Enter。
 
     Args:
         enter_delay: 释放后等待多少秒再按 Enter。<=0 时跳过 Enter。
     """
     was_held = HOLD_MARK.exists()
-    # 逆序抬起：先 Ctrl 后 Win
-    user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
-    time.sleep(0.02)
-    user32.keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
+    user32.keybd_event(VK_RMENU, 0, KEYEVENTF_KEYUP, 0)
     try:
         HOLD_MARK.unlink(missing_ok=True)
     except Exception:
         pass
     if was_held:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> Ctrl+Win 已释放 (release)", flush=True)
+        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已释放 (release)", flush=True)
     else:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> Ctrl+Win 释放（无先前 hold 记录，仍发送 UP 兜底）", flush=True)
+        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 释放（无先前 hold 记录，仍发送 UP 兜底）", flush=True)
     # 按 Enter 前先追加括号说明，再发 Enter
     if enter_delay <= 0:
         print(f"[{time.strftime('%H:%M:%S')}] >>> 跳过 Enter (enter_delay={enter_delay})", flush=True)
@@ -162,19 +156,17 @@ def _release(enter_delay: float = 1.0) -> None:
 
 
 def _release_cancel() -> None:
-    """抬起 Ctrl+Win 后发送 ESC（用于 * / # 取消录音，星=*、景=井#）。"""
+    """抬起右Alt 后发送 ESC（用于 * / # 取消录音，星=*、景=井#）。"""
     was_held = HOLD_MARK.exists()
-    user32.keybd_event(VK_CONTROL, 0, KEYEVENTF_KEYUP, 0)
-    time.sleep(0.02)
-    user32.keybd_event(VK_LWIN, 0, KEYEVENTF_KEYUP, 0)
+    user32.keybd_event(VK_RMENU, 0, KEYEVENTF_KEYUP, 0)
     try:
         HOLD_MARK.unlink(missing_ok=True)
     except Exception:
         pass
     if was_held:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> Ctrl+Win 已释放 (cancel)", flush=True)
+        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 已释放 (cancel)", flush=True)
     else:
-        print(f"[{time.strftime('%H:%M:%S')}] >>> Ctrl+Win 释放（取消兜底）", flush=True)
+        print(f"[{time.strftime('%H:%M:%S')}] >>> 右Alt 释放（取消兜底）", flush=True)
     VK_ESCAPE = 0x1B
     time.sleep(0.15)
     user32.keybd_event(VK_ESCAPE, 0, 0, 0)
@@ -184,12 +176,12 @@ def _release_cancel() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Windows-only: 按 0 hold Ctrl+Win，挂断 release 并回车/取消（星=*、井=#）"
+        description="Windows-only: 按 0 hold 右Alt，挂断 release 并回车/取消（星=*、井=#）"
     )
     parser.add_argument(
         "action",
         choices=["hold", "release", "cancel"],
-        help="hold=按 0 后按住 Ctrl+Win；release=挂断时释放并按 Enter/ESC；cancel=星/井按住中直接取消(释放+ESC)",
+        help="hold=按 0 后按住右Alt；release=挂断时释放并按 Enter/ESC；cancel=星/井按住中直接取消(释放+ESC)",
     )
     parser.add_argument("--call-id", default="", help="可选 call_id，仅用于日志")
     parser.add_argument(
@@ -213,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.action == "hold":
         _hold()
     elif args.action == "cancel":
-        # 星/井（* / #）录音中直接取消：释放按住的 Ctrl+Win 并 ESC
+        # 星/井（* / #）录音中直接取消：释放按住的 右Alt 并 ESC
         print(f"[{time.strftime('%H:%M:%S')}] 取消: 星/井直接 ESC", flush=True)
         _release_cancel()
     elif args.action == "release":
